@@ -1,0 +1,11 @@
+characteristic,SCAN-B,METABRIC
+Eligible patients,2648,1815
+0 positive nodes,1661,937
+1-3 positive nodes,750,583
+>=4 positive nodes,237,295
+Deaths by 3 years,130,209
+Deaths by 4 years,186,316
+Deaths by 5 years,227,398
+Censored by 3 years,253,34
+Censored by 4 years,875,41
+Censored by 5 years,1476,56

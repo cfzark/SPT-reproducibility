@@ -1,8 +1,8 @@
 {
   "horizons": [
-    24,
-    30,
-    36
+    36,
+    48,
+    60
   ],
   "inner_folds": 5,
   "coxkl_eta_n": 10,

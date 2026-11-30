@@ -1,4 +1,4 @@
-"""Typeset the approved 60-point plot at a readable manuscript width."""
+"""Render the large-sample comparison figure from the reference summaries."""
 from pathlib import Path
 import hashlib,json
 import pandas as pd,numpy as np

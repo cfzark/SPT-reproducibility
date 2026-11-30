@@ -1,7 +1,7 @@
-# Explicit dependency setup; no experiment runs and no clinical data downloads.
+# Install dependencies and retrieve pinned third-party implementations.
 a<-commandArgs(TRUE);stopifnot(length(a)==1,a%in%c('cran','authors'))
 if(a=='cran') {
- install.packages(c('mgcv','survival','jsonlite','digest','timeROC','nnet','ranger','xgboost','Rcpp','RcppArmadillo','RcppEigen','glmnet','mvtnorm','rms','Hmisc','pec','data.table','remotes'),repos='https://cloud.r-project.org')
+ install.packages(c('mgcv','survival','jsonlite','digest','timeROC','nnet','Rcpp','RcppArmadillo','RcppEigen','glmnet','mvtnorm','rms','Hmisc','pec','data.table','remotes'),repos='https://cloud.r-project.org')
 } else {
  manifest<-jsonlite::fromJSON('config/author_sources.json')
  for(i in seq_len(nrow(manifest))) {

@@ -1,4 +1,4 @@
-# Optional author implementations are loaded only for a requested displayed method.
+# Load third-party implementations when needed for a comparison.
 load_transcox_sources<-function() {if(!exists('TransCox_R',mode='function'))source('R/transcox.R');invisible(TRUE)}
 .score_load<-function(kind) {
  if(kind=='coxkl')stopifnot(requireNamespace('survkl',quietly=TRUE))
@@ -29,30 +29,43 @@ paper_load_coxtl<-function() {
 paper_log<-function(out,prefix) {
  e<-new.env();e$stage<-'init';e$write<-function(x,name)write.csv(x,file.path(out,paste0(prefix,'_',name,'.csv')),row.names=FALSE);e
 }
-paper_comparator<-function(method,s,t,te,hs,seed,out,clinical=FALSE) {
- oldopt<-options(spt.paper.clinical=clinical);on.exit(options(oldopt),add=TRUE)
+paper_comparator<-function(method,s,t,te,hs,seed,out) {
+ oldopt<-options(spt.paper.clinical=FALSE);on.exit(options(oldopt),add=TRUE)
+ if(method=='Cox-RCS')return(predict_spline_cox(t,te,hs))
  if(method=='CoxTL')paper_load_coxtl()
  if(method %in% c('Target-Cox','CoxKL','POTL-Cox')) {
-  cfg<-jsonlite::fromJSON('config/score_transfer.json');cfg$horizons<-if(clinical)c(24,36,48)else hs
-  if(method=='Target-Cox' && clinical) {
-   f<-survival::coxph(reformulate(paste0('X',1:.ext_p),'survival::Surv(Y,delta)'),data=t,x=TRUE,y=TRUE)
-   sf<-survival::survfit(f,newdata=te,se.fit=FALSE)
-   return(clip(t(1-summary(sf,times=hs,extend=TRUE)$surv)))
-  }
+  cfg<-jsonlite::fromJSON('config/score_transfer.json');cfg$horizons<-hs
   if(method=='Target-Cox')o<-.score_source(t) else {
    sc<-.score_source(s)
-   if(method=='CoxKL') {.score_load('coxkl');o<-if(clinical).score_coxkl(t,sc,seed,cfg)else .usim_coxkl_extended(t,sc,seed,cfg)}
+   if(method=='CoxKL') {.score_load('coxkl');o<-.usim_coxkl_extended(t,sc,seed,cfg)}
    else {.score_load('potl');o<-.score_potl(t,sc,seed,cfg)}
    write.csv(o$trace,file.path(out,paste0(method,'_tuning.csv')),row.names=FALSE)
   }
   return(clip(.score_predict(o,.score_x(te),hs)))
  }
- if(clinical && method %in% c('DiscreteKL','Trans-AFT')) {
-  cfg<-jsonlite::fromJSON('config/noncox.json');cfg$breaks<-seq(0,48,6)
-  if(method=='DiscreteKL') {.nc_load('discretekl');sc<-.nc_disc_source(s,cfg);o<-.nc_discretekl(t,sc,seed,cfg)}
-  else {.nc_load('transaft');o<-.nc_transaft(t,s,seed,cfg)}
-  write.csv(o$trace,file.path(out,paste0(method,'_tuning.csv')),row.names=FALSE)
-  return(clip(.nc_predict(o,te[paste0('X',1:.ext_p)],hs)))
- }
  .r100_extra_fit(method,s,t,te,hs,seed,paper_log(out,method))
 }
+
+predict_spline_cox <- function(train, test, horizons) {
+    for (variable in paste0("X", 3:7)) {
+        knots <- quantile(train[[variable]], c(.1, .5, .9), names = FALSE)
+        basis <- splines::ns(train[[variable]], knots = knots[2],
+                             Boundary.knots = knots[c(1, 3)])
+        test[[variable]] <- predict(basis, test[[variable]])
+        train[[variable]] <- basis
+    }
+    formula <- reformulate(paste0("X", 1:7), response = "Surv(Y, delta)")
+    fit <- coxph(formula, data = train, ties = "efron", singular.ok = FALSE,
+                 control = coxph.control(iter.max = 100))
+    stopifnot(fit$iter < 100, all(is.finite(c(coef(fit), fit$loglik))))
+    bh <- basehaz(fit, centered = TRUE)
+    H <- c(0, bh$hazard)[1L + findInterval(horizons, bh$time)]
+    lp <- predict(fit, test, type = "lp", reference = "sample")
+    risks <- -expm1(-outer(exp(lp), H))
+    check <- summary(survfit(fit, newdata = test[1:3, ], se.fit = FALSE),
+                     times = horizons, extend = TRUE)$cumhaz
+    stopifnot(all(is.finite(risks)), all(risks >= 0 & risks <= 1),
+              max(abs(risks[1:3, ] + expm1(-t(check)))) < 1e-8)
+    risks
+}
+

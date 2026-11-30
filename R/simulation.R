@@ -12,7 +12,7 @@ paper_stress_g<-function(x,dist,sigma,kind) {
  switch(kind,level=g+sigma,shape=g+.8*(x$X4^2-1)/sqrt(.8)-.8*x$X5,reverse=-g)
 }
 paper_stress_source<-function(z,cell,kind) {
- # Calibrate only the source censoring distribution, using the historical fixed population seed.
+ # Use a fixed population seed to calibrate source censoring under each stress setting.
  set.seed(810081L);x<-.usim_x(100000,'source');u<-runif(100000)
  tt<-exp(log(36)-paper_stress_g(x,cell$distribution,cell$sigma,kind)+cell$sigma*.usim_eps(u,cell$distribution))
  rate<-exp(uniroot(function(l)mean(-expm1(-exp(l)*tt))-.4,c(-50,30),tol=1e-11)$root)
@@ -60,7 +60,7 @@ paper_simulation<-function(design,cell_id,rep,out,methods=NULL,n_target=NULL,ret
  }
  stopifnot(all(is.finite(pp)))
  met<-do.call(rbind,lapply(methods,function(m)do.call(rbind,lapply(1:3,function(j)cbind(data.frame(design=design,setting=cell$setting,distribution=cell$distribution,n_target=cell$n_target,p=cell$p,replication=rep,quantile=c(.25,.5,.75)[j],horizon=hs[j],method=m),paper_metric(te,hs[j],pp[,j,m],z$test$true_risk[,j]))))))
- # KL is reported only by the large-n figure; DGP checks use Brier/AUC.
+ # The large-sample figure uses KL risk; the DGP checks use Brier score and AUC.
  if(design!='large_n')met$kl_risk<-NULL
  write.csv(met,file.path(out,'metrics.csv'),row.names=FALSE)
  if(length(.gcv_trace))write.csv(do.call(rbind,.gcv_trace),file.path(out,'structure.csv'),row.names=FALSE)

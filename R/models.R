@@ -1,10 +1,12 @@
-# The paper estimator and ONLY its displayed matched ablations.
+# SPT estimation and matched component comparisons.
 clip <- function(p) pmin(pmax(p,.001),.999)
-.paper_cont <- function(clinical=FALSE) if(clinical)paste0('X',3:7) else paste0('X',3:.ext_p)
+.paper_cont <- function(clinical=FALSE) if(clinical)c('age','size') else paste0('X',3:.ext_p)
 paper_formula <- function(k=5,interaction=FALSE,source=FALSE,clinical=FALSE,group=FALSE,response='D_t') {
  if(!clinical) f <- .gcv_formula(interaction,k,source,group=group) else {
-  rhs<-c('X2','X8',sprintf("s(X%d_sc,k=%d,bs='ts')",3:7,k),if(group)'target_group')
-  f<-as.formula(paste('D_t~',paste(rhs,collapse='+')))
+  stopifnot(!interaction)
+  rhs<-c("node","grade","er","pr","her2",sprintf("s(%s_sc,k=%d,bs='ts')",c("age","size"),k))
+  f<-reformulate(rhs,response=response)
+  if(group)f<-update(f,.~.+target_group)
  }
  f[[2]]<-as.name(response);f
 }
@@ -62,7 +64,7 @@ paper_select <- function(loss,taus=c(0,.1,.5,1)) {
  list(index=selected,tau=taus[selected],table=data.frame(tau=taus,risk=risk,difference=colMeans(diff),paired_se=se,eligible=eligible))
 }
 paper_transfer <- function(src,tr,te,h,folds,labels,interaction=FALSE,choose=FALSE,clinical=FALSE) {
- # labels map to family + fixed tau; all other labels use the sole published selector.
+ # Method labels specify the estimator and either a fixed or cross-validated tau.
  stopifnot(all(labels %in% c('SPT','PR-GAM','Fixed-center','Uncalibrated','DST','SPT-tau0','DST-tau0')))
  family<-sub('-tau0$','',labels);auto<-!grepl('-tau0$',labels);taus<-c(0,.1,.5,1)
  losses<-setNames(lapply(unique(family[auto]),function(x)matrix(NA_real_,nrow(tr),4)),unique(family[auto]))

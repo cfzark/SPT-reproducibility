@@ -1,4 +1,4 @@
-"""Summarize explicitly listed metric files, without traversing a filesystem."""
+"""Summarize metrics from the files supplied on the command line."""
 from pathlib import Path
 import sys,csv,collections,statistics,math
 if len(sys.argv)<3:raise SystemExit('Usage: python collect_results.py OUTPUT.csv metrics1.csv [metrics2.csv ...]')

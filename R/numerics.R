@@ -1,4 +1,4 @@
-# Selected historical numerical routines. No historical runners are loaded.
+# Numerical routines for the simulation and clinical analyses.
 make_scaler <- 
 function (train_data, cont_covariates = c("X3", "X4", "X5", "X6", "X7")) 
 {
@@ -327,14 +327,14 @@ function (B, c, r, y, w, q, tau, S, theta_start, fixed_rho = NULL, fixed_omega =
         ok <- vapply(attempts, function(a) a$code == 0L && a$kkt <= kkt_tol, logical(1))
         if (!any(ok)) 
             stop("No converged stationary optimizer start, including nlminb restart")
-        warning("Accepted numerical repair only after unchanged objective/code-0/KKT checks")
+        warning("The optimizer restart converged on the original objective and passed the KKT check")
     }
     accepted <- which(ok)[which.min(values[ok])]
     best <- attempts[[accepted]]
     gap <- best$value - min(values)
     stopifnot(gap <= 1e-10)
     if (any(!ok)) 
-        warning("Unsuccessful optimizer start retained; accepted code 0, original KKT, objective gap <=1e-10")
+        warning("Some optimizer starts failed; the accepted fit converged, passed the original KKT check, and had an objective gap <=1e-10")
     if (best$code != 0L || best$kkt > kkt_tol) 
         stop(sprintf("SPT optimizer failed: code=%d KKT=%.5g %s", best$code, best$kkt, best$message))
     rho_gradient <- -sum(c * (S %*% best$beta))/norm
@@ -419,7 +419,7 @@ function (ctx, cal, tau = 0.5, kkt_tol = 2e-06)
         kkt = best$kkt, optimizer_code = best$code, candidate_intercept_score = score, unsuccessful_attempts = sum(vapply(tries, 
             function(z) z$code != 0L || z$kkt > kkt_tol, logical(1))))
     if (best$diagnostic$unsuccessful_attempts > 0) 
-        warning("Single-weight unsuccessful start retained; accepted solution passed KKT")
+        warning("Some single-weight optimizer starts failed; the accepted fit passed the KKT check")
     best$attempts <- do.call(rbind, lapply(seq_along(tries), function(i) data.frame(attempt = i, objective = tries[[i]]$value, 
         kkt = tries[[i]]$kkt, code = tries[[i]]$code)))
     best
@@ -452,7 +452,7 @@ function (formula, d, w)
     })
     if (valid(z)) 
         return(z)
-    warning("GCV candidate failed original fit; trying same-GCV starts, no REML or fixed-scale substitution")
+    warning("Initial fit failed for a GCV candidate; retrying with additional starts under the same GCV criterion")
     for (outer in c("newton", "bfgs")) for (sp0 in c(1, 10, 0.1, 100)) {
         ns <- length(mgcv::interpret.gam(formula)$smooth.spec)
         zz <- tryCatch(do.call(mgcv::gam, c(args, list(optimizer = c("outer", outer), mustart = rep(0.5, 
@@ -465,7 +465,7 @@ function (formula, d, w)
             return(zz)
         }
     }
-    stop("GCV candidate failed all same-criterion restarts; do not silently select the surviving structure")
+    stop("Model structure selection failed because a GCV candidate did not converge after all restarts")
 }
 
 .gcv_choose <- 
@@ -540,7 +540,7 @@ function (fit)
     })
     if (!is.null(z)) 
         return(z)
-    warning("EXPLICIT FALLBACK: fixed quasi-binomial working scale=1 after original fit/restarts fail; estimator changed")
+    warning("The original GAM fit and restarts failed; the fallback changes the fitting criterion by fixing the quasibinomial working scale at 1")
     d <- fit$model
     if ("offset(source_lp)" %in% names(d) && !"source_lp" %in% names(d)) 
         d$source_lp <- d[["offset(source_lp)"]]
@@ -569,7 +569,7 @@ function (fit)
             return(z)
         }
     }
-    stop("All approved fixed-scale same-objective GAM restarts failed full convergence")
+    stop("The fixed-scale GAM failed to reach full convergence after all restarts")
 }
 
 .paper_folds <- 

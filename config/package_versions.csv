@@ -6,8 +6,6 @@
 "digest","0.6.37"
 "timeROC","0.4"
 "nnet","7.3.20"
-"ranger","0.17.0"
-"xgboost","3.0.5.1"
 "Rcpp","1.1.0"
 "RcppArmadillo","15.0.2.1"
 "RcppEigen","0.3.4.0.2"
