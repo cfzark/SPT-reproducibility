@@ -87,7 +87,7 @@ for metric, label in [("brier", r"Brier reduction (comparator minus SPT-GAM)"),
         lines.append(r"\addlinespace[3pt]")
 lines += [r"\bottomrule\end{tabular*}\par", r"\vspace{4pt}", r"\small",
           r"\noindent Bold denotes the lowest mean Brier score or highest mean AUC among the displayed methods, using unrounded estimates. Brier scores, SEs and reductions are in units of $10^{-2}$. AUC is expressed as a percentage and AUC gains in percentage points. Positive paired improvements favor SPT-GAM.\par",
-          r"\noindent Both cohorts use three nodal groups (0, 1--3, and 4 or more). Cox models use full training follow-up. Stratified-GAM adds a cohort intercept to the shared effects. SPT-GAM falls back to T-GAM and then to the target Kaplan--Meier estimate. All entries include 300/300 draws or matched pairs after fallback (100 per outer fold). Supplementary Table~S10 gives native fit counts. Fold means are weighted equally. SEs and pointwise percentile intervals use 2,000 within-fold test-patient bootstrap resamples, with predictions fixed and censoring weights re-estimated.\par",
+          r"\noindent Both cohorts use three nodal groups (0, 1--3, and 4 or more). Stratified-GAM adds a cohort intercept to the shared effects. SPT-GAM falls back to T-GAM and then to the target Kaplan--Meier estimate. All entries include 300/300 draws or matched pairs after fallback (100 per outer fold). Supplementary Table~S10 gives native fit counts. Fold means are weighted equally. SEs and pointwise percentile intervals use 2,000 within-fold test-patient bootstrap resamples, with predictions fixed and censoring weights re-estimated.\par",
           r"\endgroup"]
 fragment = "\n".join(lines) + "\n"
 (out / "clinical_table.tex").write_text(fragment)

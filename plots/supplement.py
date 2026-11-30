@@ -39,7 +39,7 @@ for m in ("SPT-GAM","T-GAM","Direct-GAM","Pooled-GAM","Stratified-GAM","Target C
     counts = ["/".join(native[m, size, h] for h in hs) for size in ("100","250","500","1000","all")]
     rows.append(line(["Source-GAM" if m=="Direct-GAM" else m] + counts))
 
-save("native_fits", r"""\begin{table}[htbp]\centering\caption{Native fits by target training size, for the full-follow-up analysis.}\label{tab:native}
+save("native_fits", r"""\begin{table}[htbp]\centering\caption{Native fits by target training size.}\label{tab:native}
 \begingroup\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.13}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}\toprule
 Method & 100 & 250 & 500 & 1,000 & Full pool\\\midrule""", rows, r"""\bottomrule\end{tabular*}\par\smallskip
